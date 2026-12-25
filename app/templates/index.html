@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Constraint Scheduler — Anti-Bentrok Jadwal</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    body { background: #f5f7fb; }
+    .stat-card { border: 0; border-left: 4px solid #0d6efd; }
+    .timeline-bar { font-size: 0.85rem; border-radius: 6px; padding: 6px 10px; }
+    .suggestion-chip { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+      <span class="navbar-brand fw-semibold">Constraint Scheduler</span>
+      <div class="d-flex gap-2 align-items-center">
+        <a href="/docs" target="_blank" class="btn btn-outline-light btn-sm">Swagger API /docs</a>
+        <div id="navUserArea" class="d-none gap-2 align-items-center">
+          <span id="userBadge" class="badge bg-primary"></span>
+          <a id="exportIcsBtn" href="/api/schedules/export/ics" class="btn btn-primary btn-sm">Ekspor .ics</a>
+          <button id="logoutBtn" class="btn btn-outline-warning btn-sm">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container pb-5">
+    <div id="toastArea" class="mb-3"></div>
+
+    <!-- HALAMAN LOGIN / REGISTRASI VIEWER -->
+    <section id="authSection" class="row justify-content-center my-5 d-none">
+      <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+          <div class="card-header bg-white">
+            <ul class="nav nav-pills nav-fill" role="tablist">
+              <li class="nav-item">
+                <button class="nav-link active btn-sm" id="tabLoginBtn" data-bs-toggle="tab" data-bs-target="#paneLogin" type="button">
+                  Login
+                </button>
+              </li>
+              <li class="nav-item">
+                <button class="nav-link btn-sm" id="tabRegisterBtn" data-bs-toggle="tab" data-bs-target="#paneRegister" type="button">
+                  Daftar Viewer
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div class="card-body tab-content">
+            <div class="tab-pane fade show active" id="paneLogin">
+              <div id="loginError" class="alert alert-danger d-none small py-2"></div>
+              <form id="loginForm">
+                <div class="mb-2">
+                  <label class="form-label small mb-1">Username</label>
+                  <input name="username" class="form-control form-control-sm" autocomplete="username" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small mb-1">Password</label>
+                  <input type="password" name="password" class="form-control form-control-sm" autocomplete="current-password" required />
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm w-100">Masuk</button>
+              </form>
+              <div class="mt-3 p-2 bg-light rounded small text-muted">
+                <div><strong>Akun contoh (seed):</strong></div>
+                <div>Admin: <code>admin</code> / <code>Admin123!</code></div>
+                <div>Viewer: <code>viewer</code> / <code>Viewer123!</code></div>
+              </div>
+            </div>
+
+            <div class="tab-pane fade" id="paneRegister">
+              <div id="registerError" class="alert alert-danger d-none small py-2"></div>
+              <form id="registerForm">
+                <div class="mb-2">
+                  <label class="form-label small mb-1">Username</label>
+                  <input name="username" class="form-control form-control-sm" placeholder="mis. tamu_01" required />
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small mb-1">Nama Lengkap</label>
+                  <input name="full_name" class="form-control form-control-sm" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small mb-1">Password (min. 8 karakter)</label>
+                  <input type="password" name="password" minlength="8" class="form-control form-control-sm" required />
+                </div>
+                <button type="submit" class="btn btn-success btn-sm w-100">Buat Akun Viewer</button>
+                <div class="form-text mt-2">Pendaftaran mandiri otomatis mendapat akses <strong>Viewer</strong> (baca & ekspor .ics).</div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD UTAMA -->
+    <section id="appSection" class="d-none">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm"><div class="card-body py-2">
+            <small class="text-muted">Total Jadwal</small>
+            <h4 id="statSchedules" class="mb-0">0</h4>
+          </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm" style="border-left-color:#198754;"><div class="card-body py-2">
+            <small class="text-muted">Ruangan Terpakai</small>
+            <h4 id="statRooms" class="mb-0">0</h4>
+          </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm" style="border-left-color:#fd7e14;"><div class="card-body py-2">
+            <small class="text-muted">Pengajar Aktif</small>
+            <h4 id="statInstructors" class="mb-0">0</h4>
+          </div></div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card stat-card shadow-sm" style="border-left-color:#6f42c1;"><div class="card-body py-2">
+            <small class="text-muted">Total Peserta</small>
+            <h4 id="statParticipants" class="mb-0">0</h4>
+          </div></div>
+        </div>
+      </div>
+
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabJadwal">Jadwal</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRuangan">Ruangan</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPengajar">Pengajar</button></li>
+      </ul>
+
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="tabJadwal">
+          <div class="row g-4">
+            <div class="col-lg-4 admin-only">
+              <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">Tambah Jadwal Baru</div>
+                <div class="card-body">
+                  <div id="scheduleFormError" class="alert alert-danger d-none small"></div>
+                  <form id="createScheduleForm">
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Judul Sesi</label>
+                      <input name="title" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Tanggal</label>
+                      <input type="date" name="schedule_date" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                      <div class="col-6">
+                        <label class="form-label small mb-1">Mulai</label>
+                        <input type="time" name="start_time" class="form-control form-control-sm" required />
+                      </div>
+                      <div class="col-6">
+                        <label class="form-label small mb-1">Selesai</label>
+                        <input type="time" name="end_time" class="form-control form-control-sm" required />
+                      </div>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Ruangan</label>
+                      <select name="room_id" id="scheduleRoomSelect" class="form-select form-select-sm" required></select>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Pengajar</label>
+                      <select name="instructor_id" id="scheduleInstructorSelect" class="form-select form-select-sm" required></select>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Jumlah Peserta</label>
+                      <input type="number" name="participants" min="1" value="15" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small mb-1">Catatan</label>
+                      <input name="notes" class="form-control form-control-sm" placeholder="Opsional" />
+                    </div>
+                    <button class="btn btn-primary btn-sm w-100" type="submit">Simpan Jadwal</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <div id="scheduleTableCol" class="col-lg-8">
+              <div class="card shadow-sm mb-3">
+                <div class="card-body py-2">
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1">Filter Tanggal</label>
+                      <input id="filterDate" type="date" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1">Ruangan</label>
+                      <select id="filterRoom" class="form-select form-select-sm"></select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1">Pengajar</label>
+                      <select id="filterInstructor" class="form-select form-select-sm"></select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small mb-1">Cari</label>
+                      <input id="filterSearch" class="form-control form-control-sm" placeholder="Judul / catatan" />
+                    </div>
+                  </div>
+                  <div class="mt-2 d-flex gap-2">
+                    <button id="applyFilterBtn" class="btn btn-outline-primary btn-sm">Terapkan Filter</button>
+                    <button id="resetFilterBtn" class="btn btn-outline-secondary btn-sm">Reset</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card shadow-sm mb-3">
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Waktu</th>
+                        <th>Sesi</th>
+                        <th>Ruangan</th>
+                        <th>Pengajar</th>
+                        <th>Peserta</th>
+                        <th class="text-end admin-only">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold small">Peta Urutan Sesi (Berdasarkan Filter)</div>
+                <div id="timelinePreview" class="card-body d-flex flex-column gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="tabRuangan">
+          <div class="row g-4">
+            <div class="col-lg-4 admin-only">
+              <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">Tambah Ruangan</div>
+                <div class="card-body">
+                  <div id="roomFormError" class="alert alert-danger d-none small"></div>
+                  <form id="createRoomForm">
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Kode Ruangan</label>
+                      <input name="code" class="form-control form-control-sm" placeholder="LAB-1" required />
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Nama Ruangan</label>
+                      <input name="name" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Kapasitas</label>
+                      <input type="number" name="capacity" min="1" value="30" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small mb-1">Jenis</label>
+                      <select name="room_type" class="form-select form-select-sm">
+                        <option value="Kelas">Kelas</option>
+                        <option value="Lab">Lab</option>
+                        <option value="Aula">Aula</option>
+                        <option value="Rapat">Rapat</option>
+                      </select>
+                    </div>
+                    <button class="btn btn-success btn-sm w-100" type="submit">Simpan Ruangan</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            <div id="roomTableCol" class="col-lg-8">
+              <div class="card shadow-sm">
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Kode</th><th>Nama</th><th>Jenis</th><th>Kapasitas</th><th>Jadwal Aktif</th>
+                        <th class="text-end admin-only">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="roomTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-pane fade" id="tabPengajar">
+          <div class="row g-4">
+            <div class="col-lg-4 admin-only">
+              <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold">Tambah Pengajar</div>
+                <div class="card-body">
+                  <div id="instructorFormError" class="alert alert-danger d-none small"></div>
+                  <form id="createInstructorForm">
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Nama Lengkap</label>
+                      <input name="name" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small mb-1">Email</label>
+                      <input type="email" name="email" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small mb-1">Departemen / Bidang</label>
+                      <input name="department" class="form-control form-control-sm" value="Umum" required />
+                    </div>
+                    <button class="btn btn-warning btn-sm w-100" type="submit">Simpan Pengajar</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+            <div id="instructorTableCol" class="col-lg-8">
+              <div class="card shadow-sm">
+                <div class="table-responsive">
+                  <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Nama</th><th>Email</th><th>Departemen</th><th>Jadwal Aktif</th>
+                        <th class="text-end admin-only">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="instructorTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Edit Jadwal -->
+  <div class="modal fade" id="editScheduleModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="editScheduleForm">
+        <div class="modal-header"><h5 class="modal-title">Edit Jadwal</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div id="editScheduleError" class="alert alert-danger d-none small"></div>
+          <input type="hidden" name="id" />
+          <div class="mb-2"><label class="form-label small mb-1">Judul</label><input name="title" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Tanggal</label><input type="date" name="schedule_date" class="form-control form-control-sm" required /></div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label small mb-1">Mulai</label><input type="time" name="start_time" class="form-control form-control-sm" required /></div>
+            <div class="col-6"><label class="form-label small mb-1">Selesai</label><input type="time" name="end_time" class="form-control form-control-sm" required /></div>
+          </div>
+          <div class="mb-2"><label class="form-label small mb-1">Ruangan</label><select name="room_id" id="editRoomSelect" class="form-select form-select-sm" required></select></div>
+          <div class="mb-2"><label class="form-label small mb-1">Pengajar</label><select name="instructor_id" id="editInstructorSelect" class="form-select form-select-sm" required></select></div>
+          <div class="mb-2"><label class="form-label small mb-1">Jumlah Peserta</label><input type="number" name="participants" min="1" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Catatan</label><input name="notes" class="form-control form-control-sm" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Modal Edit Ruangan -->
+  <div class="modal fade" id="editRoomModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="editRoomForm">
+        <div class="modal-header"><h5 class="modal-title">Edit Ruangan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div id="editRoomError" class="alert alert-danger d-none small"></div>
+          <input type="hidden" name="id" />
+          <div class="mb-2"><label class="form-label small mb-1">Kode</label><input name="code" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Nama</label><input name="name" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Kapasitas</label><input type="number" name="capacity" min="1" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Jenis</label>
+            <select name="room_type" class="form-select form-select-sm">
+              <option value="Kelas">Kelas</option><option value="Lab">Lab</option><option value="Aula">Aula</option><option value="Rapat">Rapat</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-success btn-sm">Simpan</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Modal Edit Pengajar -->
+  <div class="modal fade" id="editInstructorModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="editInstructorForm">
+        <div class="modal-header"><h5 class="modal-title">Edit Pengajar</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div id="editInstructorError" class="alert alert-danger d-none small"></div>
+          <input type="hidden" name="id" />
+          <div class="mb-2"><label class="form-label small mb-1">Nama</label><input name="name" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Email</label><input type="email" name="email" class="form-control form-control-sm" required /></div>
+          <div class="mb-2"><label class="form-label small mb-1">Departemen</label><input name="department" class="form-control form-control-sm" required /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn btn-warning btn-sm">Simpan</button></div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

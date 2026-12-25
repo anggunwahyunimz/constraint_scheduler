@@ -1,0 +1,16 @@
+# Environment & secrets (jangan pernah di-commit)
+.env
+
+# Python & virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Database lokal SQLite
+scheduler.db
+*.db
+*.sqlite3
+
+# File editor
+.vscode/
