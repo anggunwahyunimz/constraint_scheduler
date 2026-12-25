@@ -4,6 +4,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_valid
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 USERNAME_REGEX = re.compile(r"^[a-z0-9_.-]{3,50}$")
+# TODO (Hands-On Lab — Sesi 120m):
+# Tambahkan pola regex kode ruangan: hanya huruf besar, angka, dan tanda hubung
+# sepanjang 2-40 karakter, misalnya: ROOM_CODE_REGEX = re.compile(r"^[A-Z0-9-]{2,40}$")
 ROOM_TYPES = {"Kelas", "Lab", "Aula", "Rapat"}
 
 
@@ -55,6 +58,9 @@ class RoomBase(BaseModel):
         cleaned = v.strip().upper()
         if not cleaned:
             raise ValueError("Kode ruangan tidak boleh kosong.")
+        # TODO (Hands-On Lab — Sesi 120m):
+        # Perketat validasi kode ruangan menggunakan ROOM_CODE_REGEX.fullmatch(cleaned)
+        # agar input seperti "lab 1!" ditolak dengan ValueError (HTTP 422).
         return cleaned
 
     @field_validator("name")

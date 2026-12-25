@@ -18,8 +18,8 @@ from app.schemas import (
 )
 from app.services.interval import ConflictError, NotFoundError, TimeInterval
 
-WORKDAY_START_MIN = 7 * 60   # 07:00
-WORKDAY_END_MIN = 21 * 60    # 21:00
+WORKDAY_START_MIN = 7 * 60  # 07:00
+WORKDAY_END_MIN = 21 * 60  # 21:00
 SLOT_STEP_MIN = 30
 
 
@@ -246,20 +246,17 @@ def iter_free_slots(
     related = _load_related_schedules(db, target_date, room_id, instructor_id, exclude_schedule_id)
     busy_intervals = [TimeInterval(r.schedule_date, r.start_time, r.end_time) for r in related]
 
-    yielded = 0
-    last_start = WORKDAY_END_MIN - duration_minutes
-    for start_min in range(WORKDAY_START_MIN, last_start + 1, SLOT_STEP_MIN):
-        candidate = TimeInterval.from_minutes(target_date, start_min, start_min + duration_minutes)
-        if not any(candidate & busy for busy in busy_intervals):
-            yield {
-                "schedule_date": target_date.isoformat(),
-                "start_time": candidate.start.strftime("%H:%M"),
-                "end_time": candidate.end.strftime("%H:%M"),
-                "duration_minutes": duration_minutes,
-            }
-            yielded += 1
-            if yielded >= limit:
-                return
+    # TODO (Live-Coding #2 — Sesi 120m):
+    # 1. Siapkan counter `yielded = 0` dan `last_start = WORKDAY_END_MIN - duration_minutes`.
+    # 2. Lakukan loop `for start_min in range(WORKDAY_START_MIN, last_start + 1, SLOT_STEP_MIN):`
+    # 3. Buat kandidat `candidate = TimeInterval.from_minutes(target_date, start_min, start_min + duration_minutes)`.
+    # 4. Jika tidak bertumpuk dengan `busy_intervals` (gunakan operator `&` dan `any()`):
+    #    yield dict berisi keys: "schedule_date" (isoformat), "start_time" ("%H:%M"),
+    #    "end_time" ("%H:%M"), dan "duration_minutes".
+    # 5. Tambah `yielded += 1`, lalu `if yielded >= limit: return` agar berhenti secara lazy.
+    raise NotImplementedError(
+        "TODO Live-Coding #2: lengkapi loop generator di iter_free_slots()."
+    )
 
 
 def validate_constraints(

@@ -68,25 +68,27 @@ class TimeInterval:
 
     def __lt__(self, other: TimeInterval) -> bool:
         """Memungkinkan pengurutan jadwal menggunakan sorted()."""
-        if not isinstance(other, TimeInterval):
-            return NotImplemented
-        return (self.schedule_date, self.start, self.end) < (
-            other.schedule_date,
-            other.start,
-            other.end,
+        # TODO (Live-Coding #1 — Sesi 120m):
+        # 1. Jika 'other' bukan instance TimeInterval, kembalikan NotImplemented.
+        # 2. Bandingkan tuple (schedule_date, start, end) milik self dan other.
+        raise NotImplementedError(
+            "TODO Live-Coding #1: lengkapi metode TimeInterval.__lt__()."
         )
 
     def __and__(self, other: TimeInterval) -> bool:
         """Operator '&': True jika dua rentang waktu bertumpuk (bentrok).
 
         Menggunakan '<' (bukan '<=') agar jadwal berurutan seperti
-        08:00-09:00 dan 09:00-10:00 tetap diizinkan.
+        08:00-10:00 dan 10:00-12:00 tetap diizinkan.
         """
-        if not isinstance(other, TimeInterval):
-            return NotImplemented
-        if self.schedule_date != other.schedule_date:
-            return False
-        return self.start < other.end and other.start < self.end
+        # TODO (Live-Coding #1 — Sesi 120m):
+        # 1. Jika 'other' bukan instance TimeInterval, kembalikan NotImplemented.
+        # 2. Jika self.schedule_date != other.schedule_date, kembalikan False.
+        # 3. Kembalikan hasil cek overlap memakai '<' (bukan '<='):
+        #    self.start < other.end dan other.start < self.end.
+        raise NotImplementedError(
+            "TODO Live-Coding #1: lengkapi metode TimeInterval.__and__()."
+        )
 
     def __str__(self) -> str:
         return (
